@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مسابقات</title>
+<style>
+:root{--bg1:#0b1433;--bg2:#05070f;--gold:#d4a24c;--amber:#c77d2b;--card:#121a33;--text:#f5ecd7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Tahoma,Arial,sans-serif;color:var(--text);background:radial-gradient(circle at top,var(--bg1),var(--bg2));}
+header{padding:16px;text-align:center;color:var(--gold);font-size:1.6rem;font-weight:bold}
+.screen{display:none;padding:16px;max-width:1100px;margin:auto}
+.screen.active{display:block}
+.btn{background:linear-gradient(var(--gold),var(--amber));color:#1b1200;border:0;border-radius:10px;padding:10px 18px;font-weight:bold;cursor:pointer;font-size:1rem}
+.btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid #2a3766;border-radius:14px;padding:14px;cursor:pointer;transition:.2s}
+.card.sel{border-color:var(--gold);box-shadow:0 0 12px rgba(212,162,76,.5)}
+.card h3{margin:4px 0;color:var(--gold)}
+.card small{opacity:.75}
+.board{display:grid;gap:8px;margin-top:14px}
+.cell{background:var(--card);border:1px solid var(--gold);border-radius:10px;height:70px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:bold;color:var(--gold);cursor:pointer;transition:transform .2s}
+.cell:hover{transform:scale(1.04)}
+.cell.used{opacity:.25;cursor:default;transform:none}
+.scores{display:flex;justify-content:space-around;gap:10px;flex-wrap:wrap;background:#0d1530;padding:10px;border-radius:12px;margin-bottom:10px}
+.team{text-align:center}
+.team input{background:transparent;border:1px solid var(--gold);color:var(--text);border-radius:6px;padding:4px;text-align:center;width:150px}
+.team .pts{font-size:1.8rem;color:var(--gold);font-weight:bold}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
+.modal.show{display:flex}
+.modal .box{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:22px;max-width:640px;width:100%;animation:pop .3s}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.qimg{max-width:100%;max-height:300px;border-radius:10px;margin:10px 0}
+.qtext{font-size:1.5rem;line-height:1.8;margin:10px 0}
+.answer{color:#9be59b;font-size:1.2rem;margin:10px 0;display:none}
+.answer.show{display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+input,textarea,select{background:#0d1530;color:var(--text);border:1px solid #33407a;border-radius:8px;padding:8px;width:100%;margin:4px 0;font-family:inherit}
+.admin-item{background:var(--card);border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+</style>
+</head>
+<body>
+<header>🏆 مسابقات</header>
+
+<section id="home" class="screen active" style="text-align:center;padding-top:60px">
+  <h1 style="color:var(--gold)">لعبة المسابقات</h1>
+  <p>فريقان على جهاز واحد — لوحة أسئلة بالنقاط</p>
+  <button class="btn" onclick="show('select')">لعبة جديدة</button>
+  <p><button class="btn ghost" onclick="adminEntry()">لوحة الأدمن</button></p>
+</section>
+
+<section id="select" class="screen">
+  <h2 style="color:var(--gold)">اختر الفئات (٣ إلى ٦)</h2>
+  <div id="catGrid" class="grid"></div>
+  <div class="row"><button class="btn ghost" onclick="show('home')">رجوع</button><button id="startBtn" class="btn" onclick="startGame()" disabled>ابدأ</button></div>
+</section>
+
+<section id="play" class="screen">
+  <div class="scores">
+    <div class="team"><input id="n1" value="فريق ١" onchange="saveNames()"><div class="pts" id="p1">0</div></div>
+    <div class="team"><input id="n2" value="فريق ٢" onchange="saveNames()"><div class="pts" id="p2">0</div></div>
+  </div>
+  <div id="boardWrap"></div>
+  <div class="row"><button class="btn ghost" onclick="if(confirm('إنهاء اللعبة؟'))endGame()">إنهاء</button></div>
+</section>
+
+<section id="end" class="screen" style="text-align:center;padding-top:60px">
+  <h1 id="winner" style="color:var(--gold)"></h1>
+  <p id="finalScores"></p>
+  <button class="btn" onclick="show('home')">لعبة جديدة</button>
+</section>
+
+<section id="admin" class="screen">
+  <h2 style="color:var(--gold)">لوحة الأدمن</h2>
+  <div class="row"><button class="btn ghost" onclick="show('home')">رجوع</button></div>
+  <h3>الفئات</h3>
+  <div class="row"><input id="newCatName" placeholder="اسم الفئة"><input id="newCatDesc" placeholder="وصف"><input id="newCatIcon" placeholder="أيقونة (إيموجي)"><button class="btn" onclick="addCat()">إضافة فئة</button></div>
+  <div id="adminCats"></div>
+  <h3>الأسئلة</h3>
+  <div class="row"><select id="qCat"></select><select id="qVal"><option>300</option><option>400</option><option>600</option></select></div>
+  <textarea id="qText" rows="2" placeholder="نص السؤال"></textarea>
+  <input id="qAns" placeholder="الجواب">
+  <input id="qImg" placeholder="رابط صورة (اختياري)">
+  <button class="btn" onclick="addQ()">إضافة سؤال</button>
+  <div id="adminQs"></div>
+</section>
+
+<div class="modal" id="qModal"><div class="box">
+  <div id="qMeta" style="opacity:.7"></div>
+  <div id="qBody"></div>
+  <div class="answer" id="qAnswer"></div>
+  <div class="row" id="qBtns"></div>
+</div></div>
+
+<script>
+const PIN = "1234"; // غيّر الرمز
+const KEY = "trivia_v1";
+let db = load();
+let sel = [];
+let game = null;
+
+function defaultDB(){
+  return {
+    cats:[
+      {id:1,name:"تاريخ العرب",icon:"🏛️",desc:"أحداث وشخصيات"},
+      {id:2,name:"جغرافيا",icon:"🌍",desc:"دول ومدن"},
+      {id:3,name:"علوم",icon:"🔬",desc:"طبيعة وفضاء"}
+    ],
+    qs:[
+      {id:1,cat:1,val:300,text:"من بنى مدينة بغداد؟",ans:"المنصور العباسي",img:""},
+      {id:2,cat:1,val:600,text:"في أي عام كانت معركة القادسية تقريبًا؟",ans:"حوالي سنة 636م",img:""},
+      {id:3,cat:2,val:300,text:"ما عاصمة المغرب؟",ans:"الرباط",img:""},
+      {id:4,cat:2,val:400,text:"ما عاصمة اليابان؟",ans:"طوكيو",img:""},
+      {id:5,cat:3,val:300,text:"ما الكوكب الأقرب إلى الشمس؟",ans:"عطارد",img:""},
+      {id:6,cat:3,val:600,text:"ما رمز الذهب الكيميائي؟",ans:"Au",img:""}
+    ]
+  };
+}
+function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d&&d.cats) return d; }catch(e){} return defaultDB(); }
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+function nextId(arr){ return arr.reduce((m,x)=>Math.max(m,x.id),0)+1; }
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='select') renderCats();
+  if(id==='admin') renderAdmin();
+}
+
+function renderCats(){
+  const g=document.getElementById('catGrid'); g.innerHTML='';
+  db.cats.forEach(c=>{
+    const count=db.qs.filter(q=>q.cat===c.id).length;
+    const d=document.createElement('div');
+    d.className='card'+(sel.includes(c.id)?' sel':'');
+    d.innerHTML=`<div style="font-size:2rem">${esc(c.icon)}</div><h3>${esc(c.name)}</h3><small>${esc(c.desc)}</small><div><small>${count} سؤال</small></div>`;
+    d.onclick=()=>{
+      if(sel.includes(c.id)) sel=sel.filter(x=>x!==c.id);
+      else if(sel.length<6) sel.push(c.id);
+      renderCats();
+    };
+    g.appendChild(d);
+  });
+  document.getElementById('startBtn').disabled = sel.length<3;
+}
+
+function startGame(){
+  game={cats:[...sel],used:{},s1:0,s2:0,
+        n1:localStorage.getItem('n1')||'فريق ١', n2:localStorage.getItem('n2')||'فريق ٢'};
+  document.getElementById('n1').value=game.n1;
+  document.getElementById('n2').value=game.n2;
+  updateScores();
+  renderBoard();
+  show('play');
+}
+function saveNames(){
+  game.n1=document.getElementById('n1').value||'فريق ١';
+  game.n2=document.getElementById('n2').value||'فريق ٢';
+  localStorage.setItem('n1',game.n1); localStorage.setItem('n2',game.n2);
+}
+function updateScores(){
+  document.getElementById('p1').textContent=game.s1;
+  document.getElementById('p2').textContent=game.s2;
+}
+
+const VALS=[300,400,600];
+function renderBoard(){
+  const wrap=document.getElementById('boardWrap');
+  const cols=game.cats.length;
+  let html=`<div class="board" style="grid-template-columns:repeat(${cols},1fr)">`;
+  game.cats.forEach(cid=>{
+    const c=db.cats.find(x=>x.id===cid);
+    html+=`<div class="card" style="text-align:center;cursor:default"><div style="font-size:1.6rem">${esc(c.icon)}</div><b style="color:var(--gold)">${esc(c.name)}</b></div>`;
+  });
+  VALS.forEach(v=>{
+    game.cats.forEach(cid=>{
+      const q=db.qs.find(x=>x.cat===cid&&x.val===v);
+      if(!q){ html+=`<div class="cell used">—</div>`; return; }
+      const used=game.used[q.id];
+      html+=`<div class="cell ${used?'used':''}" ${used?'':`onclick="openQ(${q.id})"`}>${used?'✓':v}</div>`;
+    });
+  });
+  html+='</div>';
+  wrap.innerHTML=html;
+  checkEnd();
+}
+function checkEnd(){
+  const remaining=db.qs.filter(q=>game.cats.includes(q.cat)&&VALS.includes(q.val)&&!game.used[q.id]).length;
+  if(remaining===0) setTimeout(endGame,600);
+}
+
+let curQ=null;
+function openQ(id){
+  curQ=db.qs.find(q=>q.id===id);
+  document.getElementById('qMeta').textContent=`${curQ.val} نقطة`;
+  document.getElementById('qBody').innerHTML=
+    `<div class="qtext"></div>${curQ.img?'<img class="qimg">':''}`;
+  document.querySelector('#qBody .qtext').textContent=curQ.text;
+  if(curQ.img) document.querySelector('#qBody img').src=curQ.img;
+  const a=document.getElementById('qAnswer');
+  a.textContent='الجواب: '+curQ.ans; a.classList.remove('show');
+  document.getElementById('qBtns').innerHTML=
+    `<button class="btn ghost" onclick="reveal()">كشف الجواب</button>`;
+  document.getElementById('qModal').classList.add('show');
+}
+function reveal(){
+  document.getElementById('qAnswer').classList.add('show');
+  document.getElementById('qBtns').innerHTML=
+    `<button class="btn" onclick="award(1)">${esc(game.n1)}</button>
+     <button class="btn" onclick="award(2)">${esc(game.n2)}</button>
+     <button class="btn ghost" onclick="award(0)">لا أحد</button>`;
+}
+function award(t){
+  if(t===1) game.s1+=curQ.val;
+  if(t===2) game.s2+=curQ.val;
+  game.used[curQ.id]=true;
+  updateScores();
+  document.getElementById('qModal').classList.remove('show');
+  renderBoard();
+}
+
+function endGame(){
+  if(!game) return show('home');
+  const w = game.s1>game.s2?game.n1:game.s2>game.s1?game.n2:'تعادل';
+  document.getElementById('winner').textContent = w==='تعادل'?'تعادل!':`🏆 الفائز: ${w}`;
+  document.getElementById('finalScores').textContent=`${game.n1}: ${game.s1}  —  ${game.n2}: ${game.s2}`;
+  show('end');
+}
+
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+
+// ---- Admin ----
+function adminEntry(){
+  const p=prompt('أدخل رمز الأدمن');
+  if(p===PIN) show('admin'); else if(p!==null) alert('رمز خاطئ');
+}
+function renderAdmin(){
+  const cs=document.getElementById('adminCats'); cs.innerHTML='';
+  db.cats.forEach(c=>{
+    cs.insertAdjacentHTML('beforeend',`<div class="admin-item"><span>${esc(c.icon)} ${esc(c.name)} — ${esc(c.desc)}</span><button class="btn ghost" onclick="delCat(${c.id})">حذف</button></div>`);
+  });
+  document.getElementById('qCat').innerHTML=db.cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  const qs=document.getElementById('adminQs'); qs.innerHTML='';
+  db.qs.forEach(q=>{
+    const c=db.cats.find(x=>x.id===q.cat);
+    qs.insertAdjacentHTML('beforeend',`<div class="admin-item"><span>[${c?esc(c.name):'—'}] ${q.val} — ${esc(q.text)} ← ${esc(q.ans)}</span><button class="btn ghost" onclick="delQ(${q.id})">حذف</button></div>`);
+  });
+}
+function addCat(){
+  const name=document.getElementById('newCatName').value.trim();
+  if(!name) return alert('اكتب اسم الفئة');
+  db.cats.push({id:nextId(db.cats),name,desc:document.getElementById('newCatDesc').value,icon:document.getElementById('newCatIcon').value||'⭐'});
+  save(); renderAdmin();
+}
+function delCat(id){
+  if(!confirm('حذف الفئة وأسئلتها؟')) return;
+  db.cats=db.cats.filter(c=>c.id!==id); db.qs=db.qs.filter(q=>q.cat!==id);
+  save(); renderAdmin();
+}
+function addQ(){
+  const text=document.getElementById('qText').value.trim();
+  const ans=document.getElementById('qAns').value.trim();
+  if(!text||!ans) return alert('السؤال والجواب مطلوبان');
+  db.qs.push({id:nextId(db.qs),cat:+document.getElementById('qCat').value,val:+document.getElementById('qVal').value,text,ans,img:document.getElementById('qImg').value.trim()});
+  save(); renderAdmin();
+  document.getElementById('qText').value='';document.getElementById('qAns').value='';document.getElementById('qImg').value='';
+}
+function delQ(id){ db.qs=db.qs.filter(q=>q.id!==id); save(); renderAdmin(); }
+</script>
+</body>
+</html>
