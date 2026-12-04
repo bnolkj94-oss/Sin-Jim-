@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سين جيم</title>
+<style>
+:root{--bg:#0f1117;--panel:#181b25;--card:#1f2330;--line:#2c3145;--accent:#7c5cff;--accent2:#22d3ee;--text:#e7e9f0;--muted:#8b90a0;--ok:#22c55e;--danger:#ef4444;--gold:#f5b942}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);min-height:100vh;background:radial-gradient(circle at top,#1b1f33,var(--bg) 60%)}
+.hidden{display:none!important}
+button{font-family:inherit;font-size:15px;cursor:pointer;border:none;border-radius:10px;padding:10px 16px;color:#fff;background:var(--accent);transition:transform .15s,opacity .15s}
+button:hover{transform:translateY(-1px)}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+button.ghost{background:var(--card);border:1px solid var(--line);color:var(--text)}
+button.good{background:var(--ok)}
+button.bad{background:var(--danger)}
+input,select,textarea{font-family:inherit;font-size:15px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#11141d;color:var(--text)}
+textarea{resize:vertical;min-height:70px}
+label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:14px}
+.view{max-width:1100px;margin:0 auto;padding:20px 14px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+
+#startView{min-height:100vh;display:flex;align-items:center;justify-content:center}
+.hero{max-width:520px;width:100%;text-align:center;display:flex;flex-direction:column;gap:18px}
+.hero h1{font-size:44px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.desc{color:var(--muted);line-height:1.8}
+.teamInputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.topbar h2{font-size:22px;color:var(--gold)}
+
+.scoreboard{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.teamCard{flex:1 1 150px;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.teamName{color:var(--muted);font-size:14px}
+.teamScore{font-size:30px;font-weight:700;color:var(--gold)}
+.progressWrap{flex:2 1 260px}
+.progressLabel{font-size:14px;color:var(--muted);margin-bottom:6px}
+.progressBar{height:12px;background:var(--card);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+#progressFill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s ease}
+
+.board{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+.colTitle{text-align:center;font-weight:700;font-size:15px;padding:12px 6px;border-radius:12px;background:linear-gradient(135deg,#2a2f4a,#1d2134);border:1px solid var(--line);margin-bottom:10px}
+.col{display:flex;flex-direction:column;gap:10px;min-width:120px}
+.cell{height:58px;font-size:20px;font-weight:700;color:var(--gold);background:var(--card);border:1px solid var(--line)}
+.cell:hover{background:#262b3f}
+.cell.solved{background:#14171f;color:#3a3f52;text-decoration:line-through;border-style:dashed}
+.cell.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,92,255,.35)}
+
+.panel{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;animation:fadeUp .4s ease}
+.panelHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap}
+.badge{background:rgba(124,92,255,.15);color:#c4b5fd;padding:6px 12px;border-radius:99px;font-size:14px}
+.timer{font-variant-numeric:tabular-nums;font-size:24px;font-weight:700;color:var(--accent2)}
+.timer.low{color:var(--danger)}
+.question{font-size:22px;line-height:1.9;min-height:70px;margin-bottom:16px}
+.answerBox{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.35);border-radius:14px;padding:0 14px;margin-bottom:16px;max-height:0;opacity:0;overflow:hidden;transition:max-height .5s ease,opacity .5s ease,padding .5s ease}
+.answerBox.show{max-height:300px;opacity:1;padding:14px}
+.answerBox span{color:var(--ok);font-weight:700;font-size:14px}
+.answerBox p{margin-top:6px;font-size:19px;line-height:1.8}
+.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:12px}
+.awards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}
+
+.adminGrid{display:grid;gap:12px;margin-bottom:20px}
+.adminRow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.listItem{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}
+.listItem p{line-height:1.7;font-size:15px}
+.listItem small{color:var(--muted)}
+.hint{color:var(--muted);font-size:14px;text-align:center;margin-top:10px}
+
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--card);border:1px solid var(--line);padding:12px 20px;border-radius:12px;transition:transform .35s ease;z-index:10;max-width:90%;text-align:center}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+@media (max-width:640px){
+  .hero h1{font-size:34px}
+  .teamInputs,.adminRow{grid-template-columns:1fr}
+  .question{font-size:19px}
+  .cell{height:50px;font-size:17px}
+  .board{grid-template-columns:repeat(5,130px)}
+}
+</style>
+</head>
+<body>
+
+<!-- شاشة البداية -->
+<section id="startView" class="view">
+  <div class="hero card">
+    <h1>سين جيم</h1>
+    <p class="desc">لعبة أسئلة وأجوبة تنافسية بين فريقين في خمس فئات، وكل سؤال له قيمة من 200 إلى 600 نقطة.</p>
+    <div class="teamInputs">
+      <label>اسم الفريق الأول (يمين)<input id="team1Input" value="الفريق الأول" maxlength="20"></label>
+      <label>اسم الفريق الثاني (يسار)<input id="team2Input" value="الفريق الثاني" maxlength="20"></label>
+    </div>
+    <div class="row">
+      <button id="startBtn">ابدأ اللعب</button>
+      <button class="ghost" id="adminOpenBtn">إضافة أسئلة</button>
+    </div>
+  </div>
+</section>
+
+<!-- شاشة اللعب -->
+<section id="gameView" class="view hidden">
+  <header class="topbar">
+    <button class="ghost" id="backBtn">رجوع</button>
+    <h2>سين جيم</h2>
+    <button class="ghost" id="muteBtn">كتم الصوت</button>
+  </header>
+
+  <div class="scoreboard">
+    <div class="teamCard"><span class="teamName" id="team1Name"></span><span class="teamScore" id="team1Score">0</span></div>
+    <div class="progressWrap">
+      <div class="progressLabel" id="progressLabel"></div>
+      <div class="progressBar"><div id="progressFill"></div></div>
+    </div>
+    <div class="teamCard"><span class="teamName" id="team2Name"></span><span class="teamScore" id="team2Score">0</span></div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <section class="panel hidden" id="panel">
+    <div class="panelHead">
+      <span class="badge" id="qMeta"></span>
+      <span class="timer" id="timerDisplay">00:20</span>
+    </div>
+    <p class="question" id="qText"></p>
+    <div class="answerBox" id="answerBox"><span>الإجابة</span><p id="aText"></p></div>
+
+    <div class="controls">
+      <button class="ghost" id="prevBtn">السؤال السابق</button>
+      <button id="showAnswerBtn">إظهار الإجابة</button>
+      <button class="ghost" id="nextBtn">السؤال التالي</button>
+      <button class="ghost" id="randomBtn">سؤال عشوائي</button>
+    </div>
+    <div class="controls">
+      <button class="ghost" id="pauseBtn">إيقاف مؤقت</button>
+      <button class="ghost" id="resetTimerBtn">إعادة ضبط المؤقت</button>
+    </div>
+    <div class="awards">
+      <button class="good" id="award1">نقاط للفريق الأول</button>
+      <button class="good" id="award2">نقاط للفريق الثاني</button>
+      <button class="bad" id="noAward">لا أحد</button>
+    </div>
+  </section>
+</section>
+
+<!-- شاشة إضافة الأسئلة -->
+<section id="adminView" class="view hidden">
+  <header class="topbar">
+    <button class="ghost" id="adminBackBtn">رجوع</button>
+    <h2>إضافة الأسئلة</h2>
+    <span></span>
+  </header>
+  <div class="card">
+    <div class="adminGrid">
+      <div class="adminRow">
+        <label>الفئة<select id="newCat"></select></label>
+        <label>القيمة
+          <select id="newValue">
+            <option value="200">200 نقطة</option>
+            <option value="400">400 نقطة</option>
+            <option value="600">600 نقطة</option>
+          </select>
+        </label>
+      </div>
+      <label>نص السؤال<textarea id="newQuestion"></textarea></label>
+      <label>الإجابة<textarea id="newAnswer"></textarea></label>
+      <div class="row"><button id="saveQuestionBtn">حفظ السؤال</button></div>
+    </div>
+    <p class="hint">الأسئلة المضافة تُحفظ في المتصفح وتدخل في اللعبة عند بدء جولة جديدة.</p>
+    <h3 style="margin:24px 0 12px">الأسئلة المضافة</h3>
+    <div id="customList"></div>
+  </div>
+</section>
+
+<div id="toast"></div>
+
+<script>
+/* ===== 1) بنك الأسئلة الافتراضي: 5 فئات × 6 أسئلة ===== */
+const DEFAULT_QUESTIONS = [
+  {cat:'cyber',value:200,q:'ما معنى مصطلح Phishing؟',a:'التصيّد الاحتيالي: رسائل أو مواقع مزيفة لسرقة بيانات المستخدم.'},
+  {cat:'cyber',value:200,q:'ما الوظيفة الأساسية لجدار الحماية Firewall؟',a:'التحكم في حركة المرور الشبكية والسماح بالاتصالات أو منعها حسب قواعد محددة.'},
+  {cat:'cyber',value:400,q:'ما الفرق بين الفيروس والدودة (Worm)؟',a:'الفيروس يحتاج ملفاً مضيفاً وتدخل المستخدم للانتشار، أما الدودة فتنتشر ذاتياً عبر الشبكة.'},
+  {cat:'cyber',value:400,q:'ما هي المصادقة الثنائية (2FA)؟',a:'تحقق بعاملين مختلفين، مثل كلمة المرور ورمز يصل إلى الجوال أو تطبيق.'},
+  {cat:'cyber',value:600,q:'ما هو هجوم Man-in-the-Middle؟',a:'هجوم يعترض فيه المهاجم الاتصال بين طرفين ليقرأ البيانات أو يعدّلها دون علمهما.'},
+  {cat:'cyber',value:600,q:'ما الفرق بين التشفير المتماثل وغير المتماثل؟',a:'المتماثل يستخدم مفتاحاً واحداً للتشفير وفك التشفير، وغير المتماثل يستخدم زوجاً من المفاتيح عام وخاص.'},
+
+  {cat:'culture',value:200,q:'ما هو أكبر كوكب في المجموعة الشمسية؟',a:'كوكب المشتري.'},
+  {cat:'culture',value:200,q:'كم عدد قارات العالم؟',a:'سبع قارات.'},
+  {cat:'culture',value:400,q:'من كتب رواية "مئة عام من العزلة"؟',a:'غابرييل غارسيا ماركيز.'},
+  {cat:'culture',value:400,q:'ما العنصر الكيميائي الذي رمزه O؟',a:'الأكسجين.'},
+  {cat:'culture',value:600,q:'في أي عام وُقّعت معاهدة وستفاليا؟',a:'عام 1648م.'},
+  {cat:'culture',value:600,q:'ما الثابت الفيزيائي الذي يرمز له بالحرف c؟',a:'سرعة الضوء في الفراغ.'},
+
+  {cat:'sports',value:200,q:'كم لاعباً يشارك لكل فريق داخل الملعب في كرة القدم؟',a:'أحد عشر لاعباً.'},
+  {cat:'sports',value:200,q:'كم تبلغ مدة الشوط الواحد في كرة القدم بالدقائق؟',a:'45 دقيقة.'},
+  {cat:'sports',value:400,q:'كم مرة فاز منتخب البرازيل بكأس العالم؟',a:'خمس مرات.'},
+  {cat:'sports',value:400,q:'في أي رياضة يُستخدم مصطلح Birdie؟',a:'الغولف، ويعني إنهاء الحفرة بضربة أقل من المعيار بضربة واحدة.'},
+  {cat:'sports',value:600,q:'من أكثر لاعب سجّل أهدافاً في تاريخ كأس العالم؟',a:'ميروسلاف كلوزه بـ16 هدفاً.'},
+  {cat:'sports',value:600,q:'ما الدولة التي استضافت أول نسخة من كأس العالم عام 1930؟',a:'أوروغواي.'},
+
+  {cat:'saudi',value:200,q:'ما عاصمة المملكة العربية السعودية؟',a:'الرياض.'},
+  {cat:'saudi',value:200,q:'ما تاريخ اليوم الوطني للمملكة العربية السعودية؟',a:'23 سبتمبر.'},
+  {cat:'saudi',value:400,q:'في أي عام أُعلن توحيد المملكة تحت اسمها الحالي؟',a:'عام 1932م.'},
+  {cat:'saudi',value:400,q:'ما اسم الجبل الذي يقع شمال المدينة المنورة وشهد غزوة مشهورة؟',a:'جبل أحد.'},
+  {cat:'saudi',value:600,q:'ما أول مسجد بُني في الإسلام؟',a:'مسجد قباء.'},
+  {cat:'saudi',value:600,q:'ما اسم الميناء الرئيسي المطل على البحر الأحمر في جدة؟',a:'ميناء جدة الإسلامي.'},
+
+  {cat:'civ',value:200,q:'بين أي نهرين نشأت حضارة بلاد الرافدين؟',a:'دجلة والفرات.'},
+  {cat:'civ',value:200,q:'من بنى الأهرامات في مصر القديمة؟',a:'المصريون القدماء في عهد الأسرات الفرعونية.'},
+  {cat:'civ',value:400,q:'ما اسم الكتابة التي اخترعها السومريون؟',a:'الكتابة المسمارية.'},
+  {cat:'civ',value:400,q:'ما اسم الحضارة التي بنت مدينة موهنجودارو؟',a:'حضارة وادي السند.'},
+  {cat:'civ',value:600,q:'من أصدر أقدم مدونة قوانين مكتوبة معروفة في بلاد الرافدين؟',a:'الملك حمورابي.'},
+  {cat:'civ',value:600,q:'أي حضارة بنت مدينة ماتشو بيتشو في جبال الأنديز؟',a:'حضارة الإنكا.'}
+];
+
+/* ===== 2) الإعدادات والحالة ===== */
+const CATEGORIES = [
+  {id:'cyber',name:'الأمن السيبراني'},
+  {id:'culture',name:'الثقافة العامة'},
+  {id:'sports',name:'الرياضة'},
+  {id:'saudi',name:'السعودية'},
+  {id:'civ',name:'الحضارات'}
+];
+const VALUES = [200,400,600];
+const PER_LEVEL = 2;          // سؤالان لكل قيمة في كل فئة
+const TIMER_SECONDS = 20;
+const STORAGE_KEY = 'sinJeem.customQuestions';
+
+const state = {
+  teams: [{name:'',score:0},{name:'',score:0}],
+  board: [],      // عناصر اللوحة: {cat,value,q,a,solved}
+  current: -1,    // فهرس السؤال المفتوح
+  timeLeft: TIMER_SECONDS,
+  timerId: null,
+  muted: false,
+  audioCtx: null
+};
+
+const $ = id => document.getElementById(id);
+
+/* ===== 3) أدوات مساعدة ===== */
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+let toastTimer=null;
+function toast(msg){
+  const el=$('toast');
+  el.textContent=msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2200);
+}
+function formatTime(sec){
+  return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+}
+function categoryName(id){
+  return (CATEGORIES.find(c=>c.id===id)||{}).name||id;
+}
+function showView(name){
+  ['startView','gameView','adminView'].forEach(v=>$(v).classList.add('hidden'));
+  $(name).classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+
+/* ===== 4) التخزين المحلي ===== */
+function loadCustomQuestions(){
+  try{
+    const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
+    return Array.isArray(data)?data:[];
+  }catch(e){return [];}
+}
+function saveCustomQuestions(list){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(list));
+}
+function allQuestions(){
+  return [...DEFAULT_QUESTIONS,...loadCustomQuestions()];
+}
+
+/* ===== 5) الصوت (Web Audio API) ===== */
+function getAudioContext(){
+  if(!state.audioCtx){
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx) return null;
+    state.audioCtx=new Ctx();
+  }
+  if(state.audioCtx.state==='suspended') state.audioCtx.resume();
+  return state.audioCtx;
+}
+function beep(freq,duration,type='sine',delay=0,volume=0.15){
+  const ctx=getAudioContext();
+  if(!ctx) return;
+  const osc=ctx.createOscillator();
+  const gain=ctx.createGain();
+  const t=ctx.currentTime+delay;
+  osc.type=type;
+  osc.frequency.setValueAtTime(freq,t);
+  gain.gain.setValueAtTime(0.0001,t);
+  gain.gain.exponentialRampToValueAtTime(volume,t+0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001,t+duration);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t+duration+0.05);
+}
+function playSound(name){
+  if(state.muted) return;
+  if(name==='reveal'){
+    beep(660,0.18,'sine');
+  }else if(name==='score'){
+    beep(523,0.12,'triangle');
+    beep(784,0.22,'triangle',0.12);
+  }else if(name==='timeout'){
+    beep(220,0.4,'sawtooth');
+  }else if(name==='tick'){
+    beep(440,0.08,'triangle');
+  }
+}
+function toggleMute(){
+  state.muted=!state.muted;
+  $('muteBtn').textContent=state.muted?'تشغيل الصوت':'كتم الصوت';
+}
+
+/* ===== 6) بناء اللوحة ===== */
+/** اختيار سؤالين لكل قيمة في كل فئة بشكل عشوائي */
+function buildBoard(){
+  const bank=allQuestions();
+  const board=[];
+  CATEGORIES.forEach(cat=>{
+    VALUES.forEach(value=>{
+      const pool=shuffle(bank.filter(x=>x.cat===cat.id && Number(x.value)===value));
+      pool.slice(0,PER_LEVEL).forEach(x=>{
+        board.push({cat:cat.id,value,q:x.q,a:x.a,solved:false});
+      });
+    });
+  });
+  return board;
+}
+
+function renderBoard(){
+  const boardEl=$('board');
+  boardEl.innerHTML='';
+  CATEGORIES.forEach(cat=>{
+    const col=document.createElement('div');
+    col.className='col';
+    const title=document.createElement('div');
+    title.className='colTitle';
+    title.textContent=cat.name;
+    col.appendChild(title);
+    state.board.forEach((item,idx)=>{
+      if(item.cat!==cat.id) return;
+      const btn=document.createElement('button');
+      btn.className='cell';
+      btn.textContent=item.value;
+      if(item.solved) btn.classList.add('solved');
+      if(idx===state.current) btn.classList.add('active');
+      btn.addEventListener('click',()=>openQuestion(idx));
+      col.appendChild(btn);
+    });
+    boardEl.appendChild(col);
+  });
+  updateProgress();
+}
+
+function updateProgress(){
+  const total=state.board.length;
+  const done=state.board.filter(x=>x.solved).length;
+  const pct=total?Math.round(done/total*100):0;
+  $('progressFill').style.width=pct+'%';
+  $('progressLabel').textContent=`تم حل ${done} من ${total} سؤال`;
+  $('team1Score').textContent=state.teams[0].score;
+  $('team2Score').textContent=state.teams[1].score;
+}
+
+/* ===== 7) بطاقة السؤال ===== */
+function openQuestion(idx){
+  state.current=idx;
+  const item=state.board[idx];
+  $('panel').classList.remove('hidden');
+  $('qMeta').textContent=`${categoryName(item.cat)} - ${item.value} نقطة`;
+  $('qText').textContent=item.q;
+  $('aText').textContent=item.a;
+  $('answerBox').classList.remove('show');
+  $('showAnswerBtn').textContent='إظهار الإجابة';
+  $('award1').disabled=item.solved;
+  $('award2').disabled=item.solved;
+  $('noAward').disabled=item.solved;
+  renderBoard();
+  resetTimer();
+  startTimer();
+  $('panel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function toggleAnswer(){
+  if(state.current<0) return;
+  const box=$('answerBox');
+  const willShow=!box.classList.contains('show');
+  box.classList.toggle('show',willShow);
+  $('showAnswerBtn').textContent=willShow?'إخفاء الإجابة':'إظهار الإجابة';
+  if(willShow) playSound('reveal');
+}
+
+function goPrev(){
+  if(state.current>0) openQuestion(state.current-1);
+}
+function goNext(){
+  if(state.current<state.board.length-1) openQuestion(state.current+1);
+}
+function goRandom(){
+  const open=state.board.map((x,i)=>i).filter(i=>!state.board[i].solved && i!==state.current);
+  if(!open.length){toast('لا توجد أسئلة متبقية');return;}
+  openQuestion(open[Math.floor(Math.random()*open.length)]);
+}
+
+/* ===== 8) المؤقت ===== */
+function updateTimerDisplay(){
+  const el=$('timerDisplay');
+  el.textContent=formatTime(state.timeLeft);
+  el.classList.toggle('low',state.timeLeft<=5);
+}
+function startTimer(){
+  if(state.timerId||state.timeLeft<=0) return;
+  state.timerId=setInterval(tick,1000);
+  $('pauseBtn').textContent='إيقاف مؤقت';
+}
+function pauseTimer(){
+  clearInterval(state.timerId);
+  state.timerId=null;
+  $('pauseBtn').textContent='استئناف';
+}
+function toggleTimer(){
+  if(state.timerId) pauseTimer(); else startTimer();
+}
+function resetTimer(){
+  pauseTimer();
+  state.timeLeft=TIMER_SECONDS;
+  updateTimerDisplay();
+  $('pauseBtn').textContent='إيقاف مؤقت';
+}
+function tick(){
+  state.timeLeft--;
+  updateTimerDisplay();
+  if(state.timeLeft<=0){
+    pauseTimer();
+    playSound('timeout');
+    toast('انتهى الوقت');
+  }else if(state.timeLeft<=5){
+    playSound('tick');
+  }
+}
+
+/* ===== 9) تسجيل النقاط ===== */
+function awardTeam(teamIndex){
+  const item=state.board[state.current];
+  if(!item||item.solved) return;
+  state.teams[teamIndex].score+=item.value;
+  finishQuestion();
+  playSound('score');
+  toast(`أضيفت ${item.value} نقطة لـ ${state.teams[teamIndex].name}`);
+}
+function noAward(){
+  const item=state.board[state.current];
+  if(!item||item.solved) return;
+  finishQuestion();
+  toast('تم إغلاق السؤال دون نقاط');
+}
+function finishQuestion(){
+  const item=state.board[state.current];
+  item.solved=true;
+  pauseTimer();
+  $('award1').disabled=true;
+  $('award2').disabled=true;
+  $('noAward').disabled=true;
+  renderBoard();
+}
+
+/* ===== 10) بدء اللعبة والعودة ===== */
+function startGame(){
+  state.teams=[
+    {name:$('team1Input').value.trim()||'الفريق الأول',score:0},
+    {name:$('team2Input').value.trim()||'الفريق الثاني',score:0}
+  ];
+  $('team1Name').textContent=state.teams[0].name;
+  $('team2Name').textContent=state.teams[1].name;
+  state.board=buildBoard();
+  state.current=-1;
+  $('panel').classList.add('hidden');
+  resetTimer();
+  renderBoard();
+  showView('gameView');
+}
+function goBackToStart(){
+  pauseTimer();
+  showView('startView');
+}
+
+/* ===== 11) شاشة إضافة الأسئلة ===== */
+function initAdmin(){
+  $('newCat').innerHTML='';
+  CATEGORIES.forEach(c=>{
+    const opt=document.createElement('option');
+    opt.value=c.id;
+    opt.textContent=c.name;
+    $('newCat').appendChild(opt);
+  });
+  renderCustomList();
+}
+function renderCustomList(){
+  const list=loadCustomQuestions();
+  const box=$('customList');
+  box.innerHTML='';
+  if(!list.length){
+    const p=document.createElement('p');
+    p.className='hint';
+    p.textContent='لا توجد أسئلة مضافة بعد';
+    box.appendChild(p);
+    return;
+  }
+  list.forEach((item,i)=>{
+    const row=document.createElement('div');
+    row.className='listItem';
+    const info=document.createElement('div');
+    const small=document.createElement('small');
+    small.textContent=`${categoryName(item.cat)} - ${item.value} نقطة`;
+    const q=document.createElement('p');
+    q.textContent=item.q;
+    info.appendChild(small);
+    info.appendChild(q);
+    const del=document.createElement('button');
+    del.className='bad';
+    del.textContent='حذف';
+    del.addEventListener('click',()=>{
+      const updated=loadCustomQuestions();
+      updated.splice(i,1);
+      saveCustomQuestions(updated);
+      renderCustomList();
+      toast('تم حذف السؤال');
+    });
+    row.appendChild(info);
+    row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+function saveNewQuestion(){
+  const q=$('newQuestion').value.trim();
+  const a=$('newAnswer').value.trim();
+  if(!q||!a){toast('اكتب السؤال والإجابة أولاً');return;}
+  const list=loadCustomQuestions();
+  list.push({cat:$('newCat').value,value:Number($('newValue').value),q,a});
+  saveCustomQuestions(list);
+  $('newQuestion').value='';
+  $('newAnswer').value='';
+  renderCustomList();
+  toast('تم حفظ السؤال');
+}
+
+/* ===== 12) ربط الأزرار ===== */
+$('startBtn').addEventListener('click',startGame);
+$('adminOpenBtn').addEventListener('click',()=>{showView('adminView');});
+$('adminBackBtn').addEventListener('click',()=>showView('startView'));
+$('backBtn').addEventListener('click',goBackToStart);
+$('muteBtn').addEventListener('click',toggleMute);
+$('showAnswerBtn').addEventListener('click',toggleAnswer);
+$('prevBtn').addEventListener('click',goPrev);
+$('nextBtn').addEventListener('click',goNext);
+$('randomBtn').addEventListener('click',goRandom);
+$('pauseBtn').addEventListener('click',toggleTimer);
+$('resetTimerBtn').addEventListener('click',()=>{resetTimer();startTimer();});
+$('award1').addEventListener('click',()=>awardTeam(0));
+$('award2').addEventListener('click',()=>awardTeam(1));
+$('noAward').addEventListener('click',noAward);
+$('saveQuestionBtn').addEventListener('click',saveNewQuestion);
+
+initAdmin();
+</script>
+</body>
+</html>
